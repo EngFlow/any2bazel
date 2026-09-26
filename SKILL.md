@@ -274,7 +274,7 @@ changes what "migrated" means, so surface it when
 first diff; the test-inclusive configure for [Diff tests](#diff-tests) is
 recorded apart, as `test_configure_command`.
 
-### Create initial BUILD.bazel files
+### Create initial BUILD.bazel files {#create-build-files}
 
 Read `model.<frontend>.json`. For each production target emit a `cc_library` /
 `cc_binary` with `srcs`, `hdrs`, `copts`, `defines`, `includes`, `deps`. Library
@@ -300,6 +300,9 @@ replaces Bazel's default registry list):
 common --registry=file://%workspace%/registry
 common --registry=https://bcr.bazel.build
 ```
+
+The reference guide covers what is specific to translating its build system
+(for CMake: the build type).
 
 ### Main migration loop {#main-migration-loop}
 
