@@ -424,13 +424,14 @@ def diff_models(a: CanonicalModel, b: CanonicalModel,
         cfg = MigrationConfig()
     # Reconstruct raw actions into comparable views (TUs + link flags + deps),
     # build-system-specific interpretation keyed on each model's tag.
-    a_views = reconstruct(a)
+    a_views = reconstruct(a, compare_debug_flags=cfg.compare_debug_flags)
     renames = _bazel_renames(a, b, cfg)
     # Target renames come from the shared decision. Explicit target_map entries
     # also rename DEPENDENCY references, even with no target node to rename.
     view_map = dict(cfg.target_map)
     view_map.update({name: label for label, name in renames.items()})
-    b_views = _apply_target_map(reconstruct(b), view_map)
+    b_views = _apply_target_map(
+        reconstruct(b, compare_debug_flags=cfg.compare_debug_flags), view_map)
     a_names = _participating(a_views, cfg)
     b_names = _participating(b_views, cfg)
 
@@ -632,9 +633,8 @@ def excluded_summary(a: CanonicalModel, b: CanonicalModel,
             "bazel": by_reason(b, _bazel_renames(a, b, cfg))}
 
 
-# Optimization / debug level flags. canonicalize.py drops -O*/-g* from the
-# per-TU comparison (build type is a build-wide setting, and diffing it per TU
-# would be noise), so levels_summary reads them from the RAW argv instead.
+# Build-type flags are skipped in per-TU comparisons by default. The levels
+# summary reads them from the raw command lines.
 _OPT_LEVEL = re.compile(r"^-O([0-3sgz]|fast)?$")
 # Debug LEVEL (how much is emitted: -g1 has no locals, -g3 adds macros) and
 # debug FORMAT (-gdwarf-N) are separate: `-g3 -gdwarf-4` and `-g1 -gdwarf-4`
@@ -689,9 +689,7 @@ def _compile_levels(model: CanonicalModel, cfg: "MigrationConfig",
             for lang, h in sorted(out.items())}
 
 
-LEVELS_NOTE = ("-O*/-g* are dropped from the per-TU comparison, so a different "
-               "optimization or debug level never shows up as a discrepancy. "
-               "This is what each side actually compiles at (TU counts).")
+LEVELS_NOTE = "Optimization and debug levels for each side (TU counts)."
 
 
 def levels_summary(a: CanonicalModel, b: CanonicalModel,

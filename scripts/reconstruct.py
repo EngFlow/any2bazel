@@ -233,8 +233,8 @@ def _infer_deps_from_link(actions, existing) -> List[Dependency]:
 
 # ---- the reconstruct entry points ------------------------------------------
 
-def reconstruct_target(t: Target, build_system: BuildSystem,
-                       repo_root: str) -> TargetView:
+def reconstruct_target(t: Target, build_system: BuildSystem, repo_root: str, *,
+                       compare_debug_flags: bool = False) -> TargetView:
     is_bazel = build_system == BuildSystem.BAZEL
     view = TargetView(name=t.name, kind=t.kind, role=t.role)
 
@@ -246,7 +246,8 @@ def reconstruct_target(t: Target, build_system: BuildSystem,
             if not src:
                 continue
             cdef, cinc, cfl = canonicalize_flags(
-                list(act.arguments), repo_root, is_bazel=is_bazel)
+                list(act.arguments), repo_root, is_bazel=is_bazel,
+                compare_debug_flags=compare_debug_flags)
             view.tus.append(TranslationUnit(
                 source=_rel(src, repo_root), defines=cdef,
                 includes=cinc, flags=cfl))
@@ -269,7 +270,8 @@ def reconstruct_target(t: Target, build_system: BuildSystem,
     return view
 
 
-def reconstruct(model: CanonicalModel) -> dict:
+def reconstruct(model: CanonicalModel, *, compare_debug_flags: bool = False) -> dict:
     """Reconstruct every target into a TargetView, keyed by target name."""
-    return {name: reconstruct_target(t, model.build_system, model.repo_root)
+    return {name: reconstruct_target(t, model.build_system, model.repo_root,
+                                     compare_debug_flags=compare_debug_flags)
             for name, t in model.targets.items()}

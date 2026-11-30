@@ -76,8 +76,7 @@ BAZEL_DEFAULT_FLAG_PREFIXES = BAZEL_NOISE_FLAG_PREFIXES + BAZEL_TOLERATED_FLAG_P
 
 # Flags that carry no correctness meaning for a parity check on either side.
 IGNORABLE_FLAG_PREFIXES = (
-    "-g",            # debug info level -- build-type driven, not a source diff
-    "-O",            # optimization level -- ditto
+    "-O",            # optimization level -- build-type driven, not a source diff
     "-fdebug-prefix-map=",
     "-ffile-prefix-map=",
     "-ffile-compilation-dir=",     # reproducibility; output-path derived
@@ -228,6 +227,7 @@ def canonicalize_flags(
     repo_root: str,
     *,
     is_bazel: bool,
+    compare_debug_flags: bool = False,
 ) -> Tuple[Tuple[str, ...], Tuple[str, ...], Tuple[str, ...]]:
     """Return (defines, includes, other_flags) in canonical form.
 
@@ -237,6 +237,10 @@ def canonicalize_flags(
     - other_flags: correctness-relevant only (ignorable + bazel-default dropped),
       sorted for stable comparison
     """
+    ignored_prefixes = IGNORABLE_FLAG_PREFIXES
+    if not compare_debug_flags:
+        ignored_prefixes += ("-g",)
+
     defines: List[str] = []
     includes: List[str] = []
     other: List[str] = []
@@ -296,7 +300,7 @@ def canonicalize_flags(
         if is_bazel and _matches_any(tok, BAZEL_NOISE_FLAG_PREFIXES):
             i += 1; continue
         # drop universally-ignorable flags on both sides
-        if _matches_any(tok, IGNORABLE_FLAG_PREFIXES):
+        if _matches_any(tok, ignored_prefixes):
             i += 1; continue
 
         other.append(tok); i += 1
