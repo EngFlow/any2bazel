@@ -100,7 +100,7 @@ def test_render_shows_levels():
                        "bazel": {"CXX": {"opt": {"-O2": 94}, "debug": {"-g0": 94},
                                          "debug_format": {"(none)": 94}}}}}
     text = render(triage(diff))
-    assert "opt/debug levels (DIFFERS; not part of the diff):" in text
+    assert "opt/debug levels (DIFFERS):" in text
     assert "opt: -O3 x94" in text and "opt: -O2 x94" in text
     assert "format: (none) x94" in text
 

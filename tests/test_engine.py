@@ -28,7 +28,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
 
-from config import MigrationConfig
+from config import MigrationConfig, load
 from diff import DiffNotes, Severity, diff_models, summarize
 from model import (Action, BuildSystem, CanonicalModel, Dependency, Target,
                    TargetKind, TargetRole)
@@ -141,6 +141,20 @@ def test_missing_cmake_flag_is_caught():
     # the missing define must be reported on the cmake_only side
     dd = next(d for d in discs if d.kind == "defines_diff")
     assert "NEEDED=1" in dd.cmake_only
+
+
+def test_compare_debug_flags_is_opt_in(tmp_path):
+    reference_flags = ["-g2", "-gdwarf-4", "-gsplit-dwarf"]
+    reference = _model(tu_from_raw("src/a.cpp", reference_flags, False))
+    bazel = _model(tu_from_raw("src/a.cpp", ["-g0"], True), is_bazel=True)
+    assert diff_models(reference, bazel) == []
+
+    config_path = tmp_path / "any2bazel.json"
+    config_path.write_text('{"compare_debug_flags": true}')
+    config = load(config_path)
+    [discrepancy] = diff_models(reference, bazel, config)
+    assert discrepancy.kind == "flags_diff"
+    assert discrepancy.cmake_only == reference_flags
 
 
 def test_undefine_cancels_earlier_defines_last_wins():

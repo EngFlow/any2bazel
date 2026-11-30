@@ -78,7 +78,7 @@ Bazel aquery jsonproto    ──extract_bazel.py───────┘        
 
 `canonicalize.py` strips noise before comparing flags. Universal mechanics
 (driver/wrapper paths, `-c`/`-o`, sysroot, reproducibility defines) are dropped
-in code — never your concern. `-O*`/`-g*` are dropped from the per-TU
+in code — never your concern. `-O*`/`-g*` are dropped by default from the per-TU
 comparison too, but the level still matters: `levels` in `diff.json` reports
 each side's, and `differs: true` there is real. Judgment calls (warning-set or
 cosmetic differences) go in `any2bazel.json`'s `ignore`. Correctness flags
@@ -98,6 +98,7 @@ whether its frontend reads it:
   "dep_map": { "Catch2Main": "catch2_main" },
   "exclude_targets": ["benchmark", "some_tool"],
   "include_tests": false,
+  "compare_debug_flags": false,
   "ignore": {
     "defines": ["BORINGSSL_DISPATCH_TEST"],
     "flags": ["-fvisibility=hidden"],
@@ -139,6 +140,7 @@ Fields:
   test sources are compared as their own project-wide TU-set union (like
   libraries) and a coarse test-binary count check runs. See
   [Diff tests](#diff-tests).
+- **`compare_debug_flags`** (default `false`) — include `-g` compile options.
 - **`ignore.{defines,flags,flags_prefixes}`** — reviewer-approved compile
   flag/define differences. `flags`/`defines` match exact tokens; `flags_prefixes`
   by prefix.

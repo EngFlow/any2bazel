@@ -114,6 +114,7 @@ class MigrationConfig:
     # compared as their own project-wide TU-set union (like libraries), plus a
     # test-binary existence/count check. See PARTICIPATING_ROLES in diff.py.
     include_tests: bool = False
+    compare_debug_flags: bool = False
 
     def flag_ignored(self, flag: str) -> bool:
         return (flag in self.ignore_flags
@@ -187,6 +188,7 @@ def load(path: str) -> MigrationConfig:
         exclude_targets=set(obj.get("exclude_targets", [])),
         bazel_args=tuple(obj.get("bazel_args", [])),
         include_tests=bool(obj.get("include_tests", False)),
+        compare_debug_flags=bool(obj.get("compare_debug_flags", False)),
     )
 
 

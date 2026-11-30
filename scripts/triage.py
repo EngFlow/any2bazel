@@ -103,7 +103,7 @@ def render(t: dict, top: int = 25) -> str:
         def fmt(h):
             return " ".join(f"{v} x{n}" for v, n in h.items())
         tag = "DIFFERS" if lv.get("differs") else "same"
-        lines.append(f"opt/debug levels ({tag}; not part of the diff):")
+        lines.append(f"opt/debug levels ({tag}):")
         for lang in sorted(set(lv.get("cmake") or {}) | set(lv.get("bazel") or {})):
             for side in ("cmake", "bazel"):
                 h = (lv.get(side) or {}).get(lang)
