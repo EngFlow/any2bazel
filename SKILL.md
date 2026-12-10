@@ -52,7 +52,7 @@ Bazel aquery jsonproto    ──extract_bazel.py───────┘        
   - **Compile parity** — every TU compiled with equivalent flags/defines/
     includes (project-wide TU-set), and the external link-dependency closure
     matches.
-  - **Link consistency** — every name-aligned executable/shared-lib links with
+  - **Link consistency** — every name-aligned executable links with
     equivalent link flags. The per-binary stage: the *artifacts* agree, not just
     the TUs.
 
@@ -60,6 +60,20 @@ Bazel aquery jsonproto    ──extract_bazel.py───────┘        
   correctness-relevant reference flag must be present on the Bazel side; extra
   Bazel flags are tolerated (listed in `diff.json` as `bazel_only_flags`). No
   artifact/symbol diff or test execution yet.
+
+  **`converged: true` is parity of command lines, nothing more.** Check
+  separately what it cannot see:
+  - **Generated file contents.** A value that reaches only a generated file
+    (`configure_file` output, genrule output) never appears on a command line.
+    Compare each generated file against the reference build's. Identical
+    bytes settle it. Where they differ, find the cause: a difference of form
+    alone (a comment, a blank line) can stay; one the compiler sees (for a
+    header, compare the macros each side defines: `cc -dM -E`) is a defect to
+    fix, or to record with the reason it stays, under
+    `generated_file_differences` in `any2bazel.json`.
+  - **How shared libraries link.** A shared library is compared by its TUs
+    only; its link flags and the libraries it links are not checked (the
+    external-dep check is project-wide). Run a binary that loads each one.
 
 ### How targets are matched
 
@@ -153,6 +167,11 @@ Fields:
   `to`; longest wins). `include_prefixes` just deletes the path (a blind spot) —
   use only when there's no counterpart to map to. Search **order** is not
   enforced (presence only) — see `docs/FUTURE-include-order-collision-check.md`.
+- **`generated_file_differences`** — generated files you left different from
+  the reference's in a way the compiler sees: for each, the file, what differs
+  and why it stays (see **Generated file contents** in the
+  [overview](#migration-strategy-overview)). Recorded for reviewers; not read
+  by the diff.
 
 The `ignore` and `target_map`/`exclude_targets` lists are applied at **diff
 time** to **both sides**, so you can tune them and re-diff without re-running
@@ -320,14 +339,16 @@ comparisons.
 The diff reports both parity stages at once: **compile-parity** kinds
 (`missing_tu`, `defines_diff`, `includes_diff`, `flags_diff`, `missing_dep`,
 `missing_target`) and the **link-consistency** kind (`link_flags_diff`, one per
-name-aligned executable/shared library). Fix compile parity first — link flags
-are easiest to reason about once the TUs underneath agree.
+name-aligned executable). Fix compile parity first — link flags are easiest to
+reason about once the TUs underneath agree.
 
 `error`-severity kinds (above) block convergence and are what you fix. The diff
 also emits **WARN-only** kinds that don't block `converged` — `extra_tu` /
 `extra_target` (compiled/built on the Bazel side but not the reference) and
 `extra_test_tu` — note them but they need no action unless they point to
-something you didn't intend to add.
+something you didn't intend to add. The WARN `configured_files_not_compared`
+does need action: compare each listed file with the one your Bazel build
+generates, as **Generated file contents** in the overview says.
 
 #### Triage findings {#triage}
 
@@ -400,8 +421,8 @@ Once production parity is reached, opt into test diffing:
 
 Summarize: production targets reconciled, rounds taken, suppressions recorded in
 `any2bazel.json` (with rationale), excluded roles (dashboard/codegen) for
-human follow-up, and — if `include_tests` was on — test-source parity and any
-test-binary count gap.
+human follow-up, the generated-file differences you recorded there, and — if
+`include_tests` was on — test-source parity and any test-binary count gap.
 
 ## Updating this skill
 
