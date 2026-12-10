@@ -14,8 +14,8 @@ as the reference build.
 
 When [confirming scope](../SKILL.md#confirm-scope), inspect `CMakeLists.txt`
 for these and surface them before proceeding:
-- Build-time generated code: `add_custom_command`, protoc or other codegen
-  steps.
+- Generated code: `add_custom_command`, protoc, a sub-build CMake runs as a
+  command. SKILL.md's list says which of it is yours to migrate.
 - `find_package` of non-system libraries. There is no automatic
   `find_package` → bzlmod resolution; each one must be mapped by hand.
 
