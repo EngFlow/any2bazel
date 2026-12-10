@@ -65,7 +65,11 @@ Bazel aquery jsonproto    ──extract_bazel.py───────┘        
   separately what it cannot see:
   - **Generated file contents.** A value that reaches only a generated file
     (`configure_file` output, genrule output) never appears on a command line.
-    Byte-compare each generated file against the reference build's.
+    Compare each generated file against the reference build's. Identical
+    bytes settle it. Where they differ, find the cause: a difference of form
+    alone (a comment, a blank line) can stay; one the compiler sees (for a
+    header, compare the macros each side defines: `cc -dM -E`) is a defect to
+    fix, or to report with the reason it stays.
   - **How shared libraries link.** A shared library is compared by its TUs
     only; its link flags and the libraries it links are not checked (the
     external-dep check is project-wide). Run a binary that loads each one.
@@ -337,8 +341,8 @@ also emits **WARN-only** kinds that don't block `converged` — `extra_tu` /
 `extra_target` (compiled/built on the Bazel side but not the reference) and
 `extra_test_tu` — note them but they need no action unless they point to
 something you didn't intend to add. The WARN `configured_files_not_compared`
-does need action: byte-compare each listed file against the one your Bazel
-build generates.
+does need action: compare each listed file with the one your Bazel build
+generates, as **Generated file contents** in the overview says.
 
 #### Triage findings {#triage}
 

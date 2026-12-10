@@ -568,8 +568,9 @@ def _configured_files_warning(a: CanonicalModel) -> List[Discrepancy]:
     return [Discrepancy(
         Kind.CONFIGURED_FILES.value, Severity.WARN.value, "<configure>",
         f"{len(names)} configure-time generated file(s), {n_inputs} on a compile "
-        "include path, are not covered by this comparison: byte-compare each "
-        "against the file the Bazel build generates",
+        "include path, are not covered by this comparison: compare each "
+        "against the file the Bazel build generates (bytes first; see "
+        "SKILL.md, Generated file contents)",
         cmake_only=names)]
 
 
