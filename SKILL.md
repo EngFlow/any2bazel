@@ -69,7 +69,8 @@ Bazel aquery jsonproto    ──extract_bazel.py───────┘        
     bytes settle it. Where they differ, find the cause: a difference of form
     alone (a comment, a blank line) can stay; one the compiler sees (for a
     header, compare the macros each side defines: `cc -dM -E`) is a defect to
-    fix, or to report with the reason it stays.
+    fix, or to record with the reason it stays, under
+    `generated_file_differences` in `any2bazel.json`.
   - **How shared libraries link.** A shared library is compared by its TUs
     only; its link flags and the libraries it links are not checked (the
     external-dep check is project-wide). Run a binary that loads each one.
@@ -166,6 +167,11 @@ Fields:
   `to`; longest wins). `include_prefixes` just deletes the path (a blind spot) —
   use only when there's no counterpart to map to. Search **order** is not
   enforced (presence only) — see `docs/FUTURE-include-order-collision-check.md`.
+- **`generated_file_differences`** — generated files you left different from
+  the reference's in a way the compiler sees: for each, the file, what differs
+  and why it stays (see **Generated file contents** in the
+  [overview](#migration-strategy-overview)). Recorded for reviewers; not read
+  by the diff.
 
 The `ignore` and `target_map`/`exclude_targets` lists are applied at **diff
 time** to **both sides**, so you can tune them and re-diff without re-running
@@ -415,8 +421,8 @@ Once production parity is reached, opt into test diffing:
 
 Summarize: production targets reconciled, rounds taken, suppressions recorded in
 `any2bazel.json` (with rationale), excluded roles (dashboard/codegen) for
-human follow-up, and — if `include_tests` was on — test-source parity and any
-test-binary count gap.
+human follow-up, the generated-file differences you recorded there, and — if
+`include_tests` was on — test-source parity and any test-binary count gap.
 
 ## Updating this skill
 
