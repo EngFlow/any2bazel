@@ -143,6 +143,17 @@ Fields:
   dep** spelled differently per build (e.g. `Catch2Main` vs `catch2_main`). An
   explicit, recorded rename — not a fuzzy match — so a residual `missing_dep` is
   a genuine gap.
+  On macOS a `.dylib` path is such a spelling. `-lglib-2.0` and `libglib-2.0.a`
+  are named `glib-2.0`, but a `.dylib` or `.tbd` file is named up to its first
+  dot (`libglib-2.0.0.dylib` → `glib-2`, `libpython3.12.dylib` → `python3`): its
+  version sits before the extension (`libfmt.12.dylib`), where it cannot be
+  told from a dot in the name. A library with a dot in its name can therefore
+  be a `missing_dep` under one spelling while the Bazel side links it under the
+  other. Confirm both builds link the same library (`otool -L` on each binary
+  lists the dylibs it linked; an archive shows only on the link line), then map
+  the reference's name to Bazel's (`"glib-2": "glib-2.0"`). The same rule gives
+  `libpython3.11.dylib` and `libpython3.12.dylib` one name, so where two such
+  versions are installed, check which one each build links; the diff cannot.
 - **`exclude_targets`** — reference target names dropped entirely from the diff:
   third-party/vendored code Bazel pulls as an external module, or tooling out
   of scope. The **only** lever for `missing_tu`/`missing_target` on whole
@@ -390,7 +401,7 @@ correctness flags).
 | `includes_diff`  | add the missing reference include root to `includes`; for a dep whose root is spelled differently each side, `ignore.include_map` it (preferred) or `ignore.include_prefixes` it |
 | `flags_diff`     | add each `cmake_only` flag to `copts`, or `ignore.flags` it |
 | `link_flags_diff`| add each `cmake_only` flag to the target's `linkopts`, or `ignore.link_flags` it if benign (a compile flag the reference repeats at link that is not already reported as `link_compile_only_flags`). A flag that differs only by a reference build-tree path (`-Wl,--version-script,<build>/x.map`) is still a correctness flag: `ignore.link_flags` that exact spelling only after confirming the Bazel link passes an equivalent script with the same content |
-| `missing_dep`    | add the missing external/system dep to the target's `deps`/`linkopts`; if it's just a name spelled differently per build (`Catch2Main` vs `catch2_main`, `OpenSSL::SSL` vs `ssl`), add a `dep_map` entry. External deps are captured from both `-l` flags and archive-file inputs (e.g. `external/catch2+/libcatch2_main.a`) |
+| `missing_dep`    | add the missing external/system dep to the target's `deps`/`linkopts`; if it's just a name spelled differently per build (`Catch2Main` vs `catch2_main`, `OpenSSL::SSL` vs `ssl`), add a `dep_map` entry (on macOS a `.dylib` path is a common cause: see `dep_map` under Fields). External deps are captured from both `-l` flags and archive-file inputs (e.g. `external/catch2+/libcatch2_main.a`) |
 | `missing_test_tu`| (tests on) add the test source to a `cc_test`, or `exclude_targets` if out of scope |
 | `test_binary_count` | (tests on, warning) differing number of test executables — investigate which side has the extra/missing binary |
 
