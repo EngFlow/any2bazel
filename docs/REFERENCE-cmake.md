@@ -15,8 +15,7 @@ as the reference build.
 When [confirming scope](../SKILL.md#confirm-scope), inspect `CMakeLists.txt`
 for these and surface them before proceeding:
 - Build-time generated code: `add_custom_command`, protoc or other codegen
-  steps. `configure_file` is handled by you, not the tool: see
-  [Configure-time generated files](#configure-time-generated-files).
+  steps.
 - `find_package` of non-system libraries. There is no automatic
   `find_package` → bzlmod resolution; each one must be mapped by hand.
 

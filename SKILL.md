@@ -247,8 +247,7 @@ Inspect the reference build for anything unsupported. Surface them and confirm
 with the user before proceeding.
 
 **NOT yet supported — warn the user if the project has these:**
-- Build-time custom commands / generated code. Configure-time generated
-  files are handled by you, not the tool: see the reference guide.
+- Build-time custom commands / generated code
 - Per-test-binary identity alignment, and include search **order** (presence
   only) — both have planned follow-ups
 - Packaging / install rules
