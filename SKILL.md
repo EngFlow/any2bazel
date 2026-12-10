@@ -414,10 +414,14 @@ The reference guide covers what is specific to translating its build system
 >   `--features=-linker_param_file` to disable use of param files. Param files
 >   are never generated during `aquery` calls, so when they're in use they'll
 >   always point to files that are either stale, or do not exist at all.
->   Some toolchains refuse this: analysis fails with "unconditionally implies
->   feature 'linker_param_file'" (the toolchain rules_cc autodetects on Linux
->   does). Then drop that flag, and check that no action's `arguments` in the
->   output hold an `@….params` entry: if none does, nothing is hidden.
+>   Some toolchains refuse the second flag: analysis fails with
+>   "unconditionally implies feature 'linker_param_file'" (the toolchain
+>   autodetected on Linux does). Then drop that one and keep the first: link
+>   and archive `arguments` are complete without it there, while a compile
+>   action under `compiler_param_file` shows only the compiler and an
+>   `@….params` entry. `extract_bazel.py` stops when a C/C++ action's
+>   `arguments` still hold one, so a hidden command line cannot pass as a
+>   comparison.
 
 ```bash
 # bazel_args, as Bazel parses them; it refuses anything that is not an aquery flag

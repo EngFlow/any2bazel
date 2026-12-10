@@ -255,6 +255,17 @@ def _extract_ts_program(action: dict, out_dir: str,
     return actions
 
 
+class HiddenArguments(ValueError):
+    """C/C++ actions whose aquery `arguments` name a param file (`@….params`)
+    in place of the flags. aquery does not expand such an entry, and the file
+    is written only by a build, so it is absent or stale: nothing here can be
+    compared, and a model built from it would be missing every flag."""
+
+
+def _param_file_args(args) -> List[str]:
+    return [a for a in args if a.startswith("@") and a.endswith(".params")]
+
+
 def extract(aquery_path: str, repo_root: str) -> CanonicalModel:
     with open(aquery_path) as f:
         container = json.load(f)
@@ -273,12 +284,16 @@ def extract(aquery_path: str, repo_root: str) -> CanonicalModel:
             by_target[label_name].kind = kind
         return by_target[label_name]
 
+    hidden: List[str] = []
     # Store raw actions; interpretation (TUs, flags, deps) is the differ's job.
     for action in container.get("actions", []):
         mnem = action.get("mnemonic", "")
         name = _label_to_name(labels.get(action.get("targetId"), ""))
         args = tuple(action.get("arguments", []))
         outs = tuple(artifacts.get(o, "") for o in action.get("outputIds", []))
+        if (mnem in _COMPILE or mnem in _LINK) and _param_file_args(args):
+            hidden.append(f"{mnem} {outs[0] if outs else name}: "
+                          f"{_param_file_args(args)[0]}")
 
         if mnem in _COMPILE:
             t = target_for(name, TargetKind.UNKNOWN)
@@ -323,6 +338,13 @@ def extract(aquery_path: str, repo_root: str) -> CanonicalModel:
             continue
         t.actions.append(Action(mnemonic=mnem, arguments=args, outputs=outs))
 
+    if hidden:
+        raise HiddenArguments(
+            f"{len(hidden)} action(s) in {aquery_path} carry their flags in a "
+            f"param file, which aquery does not expand (first: {hidden[0]}). "
+            "Run aquery again with --features=-compiler_param_file, and with "
+            "--features=-linker_param_file unless the toolchain refuses it, "
+            "then extract again.")
     for t in by_target.values():
         t.role = _classify_bazel(t)
         model.add(t)
@@ -354,5 +376,9 @@ if __name__ == "__main__":
     if len(sys.argv) != 4:
         sys.exit("usage: extract_bazel.py <aquery.json> <repo_root> <out.json>")
     aq, repo_root, out = sys.argv[1], os.path.abspath(sys.argv[2]), sys.argv[3]
-    dump_model(extract(aq, repo_root), out)
+    try:
+        model = extract(aq, repo_root)
+    except HiddenArguments as e:
+        sys.exit(f"extract_bazel.py: {e}")
+    dump_model(model, out)
     print(f"wrote {out}")
