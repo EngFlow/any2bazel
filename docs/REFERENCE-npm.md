@@ -31,13 +31,13 @@ running it from the skill directory fails with `ERR_MODULE_NOT_FOUND`.
 NODE_OPTIONS="--import file://<repo>/.instr/preload.mjs" \
 VSCODE_EMIT_BUILD_IR=$PWD/actions.ndjson \
     npm run <build-script>
-python3 "$SKILL_DIR/scripts/extract_npm.py" actions.ndjson <repo_root> model.npm.json
+python3 "$SKILL_DIR/scripts/extract_npm.py" actions.ndjson <repo_root> .any2bazel/model.npm.json
 ```
 
 ## Comparison
 
 ```bash
-python3 "$SKILL_DIR/scripts/diff_ts.py" model.npm.json model.bazel.json    # standalone check
+python3 "$SKILL_DIR/scripts/diff_ts.py" .any2bazel/model.npm.json .any2bazel/model.bazel.json    # standalone check
 ```
 
 Worked example, with byte-parity results and the failure modes a bespoke JS

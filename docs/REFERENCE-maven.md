@@ -25,7 +25,7 @@ Maven has no action graph; the reference is the **forked `javac` argument
 file**.
 ```bash
 mvn clean compile -Dmaven.compiler.fork=true          # writes <module>/target/*arguments
-python3 "$SKILL_DIR/scripts/extract_maven.py" <module_dir> <repo_root> model.maven.json
+python3 "$SKILL_DIR/scripts/extract_maven.py" <module_dir> <repo_root> .any2bazel/model.maven.json
 ```
 
 ## Extracting the Bazel action graph
@@ -34,7 +34,7 @@ Use the `Javac` mnemonic in place of the C/C++ mnemonic set:
 ```bash
 bazel aquery 'mnemonic("Javac", //...)' \
     --features=-compiler_param_file --features=-linker_param_file \
-    --output=jsonproto > aquery.json
+    --output=jsonproto > .any2bazel/aquery.json
 ```
 
 ## Comparison and diff kinds
