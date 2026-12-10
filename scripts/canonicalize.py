@@ -33,7 +33,7 @@ from __future__ import annotations
 import os
 import posixpath
 import re
-from typing import Iterable, List, Tuple
+from typing import Iterable, List, Optional, Tuple
 
 # Flags Bazel's C++ toolchain injects that are PURE NOISE: they never have a
 # CMake counterpart and never collide with a real project flag, so they are
@@ -353,6 +353,36 @@ def fold_xlinker(tokens: List[str]) -> List[str]:
         else:
             out.append(folded[i]); i += 1
     return out
+
+
+# What follows a library FILE's name: an archive or import-library extension, or
+# `.so` and its version numbers. Everything before it is the name.
+_LIBRARY_FILE_SUFFIX = re.compile(r"(\.dll\.a|\.a|\.lo|\.lib|\.so(\.\d+)*)$")
+
+
+def library_name(path: str) -> Optional[str]:
+    """The dep name of a library FILE, the name `-l` would use for it:
+    'libpython3.12.so.1.0' -> 'python3.12', 'libglib-2.0.a' -> 'glib-2.0',
+    'libfmt.so.12.2.0' -> 'fmt'. None if `path` does not end like a library.
+
+    The name is what precedes the suffix, dots included, so a library linked by
+    path on one side and by `-l` on the other gets one name, and two versions
+    of a library whose NAME carries the version (python3.11, python3.12) stay
+    apart. A macOS `.dylib`/`.tbd` puts its version before the extension
+    (libfmt.12.dylib), where it cannot be told from such a name
+    (libpython3.12.dylib), so there the name still ends at the first dot;
+    `dep_map` covers a library that rule names wrongly."""
+    base = os.path.basename(path)
+    m = _LIBRARY_FILE_SUFFIX.search(base)
+    if m:
+        stem = base[:m.start()]
+    elif base.endswith((".dylib", ".tbd")):
+        stem = base.split(".")[0]
+    else:
+        return None
+    if stem.startswith("lib"):
+        stem = stem[3:]
+    return stem or None
 
 
 def canonicalize_link_flags(raw: List[str], *, is_bazel: bool) -> Tuple[str, ...]:

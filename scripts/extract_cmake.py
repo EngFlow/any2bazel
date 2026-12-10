@@ -40,7 +40,7 @@ import os
 import sys
 from typing import Dict, List, Optional
 
-from canonicalize import fold_xlinker
+from canonicalize import fold_xlinker, library_name
 from extract_configure import parse_configure_trace
 from model import (Action, BuildSystem, CanonicalModel, Dependency, Target,
                    TargetKind, TargetRole)
@@ -233,7 +233,9 @@ def _link_interface_flags(fragment: str) -> List[str]:
 def _library_identity(fragment: str) -> Optional[str]:
     """Turn a link fragment into an abstract dep name.
 
-    '-lz' -> 'z'; '/usr/lib/libfoo.a' -> 'foo'; '-framework Cocoa' -> 'Cocoa'.
+    '-lz' -> 'z'; '/usr/lib/libfoo.a' -> 'foo'; '-framework Cocoa' -> 'Cocoa';
+    '/usr/lib/libpython3.12.so' -> 'python3.12', the name `-lpython3.12` gives
+    (see canonicalize.library_name).
     Resolution to a Bazel label is the resolver adapter's job, not ours.
     """
     frag = fragment.strip()
@@ -246,7 +248,7 @@ def _library_identity(fragment: str) -> Optional[str]:
         return parts[1] if len(parts) > 1 else None
     base = os.path.basename(frag)
     if base.startswith("lib") and "." in base:
-        return base[3:].split(".")[0]
+        return library_name(base) or base[3:].split(".")[0]
     return None
 
 

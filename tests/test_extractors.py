@@ -331,8 +331,49 @@ def test_cmake_link_interface_flags_become_link_flags():
     from reconstruct import reconstruct_target
     v = reconstruct_target(t, BuildSystem.CMAKE, REPO)
     assert v.link_flags == ("-Wl,-export-dynamic", "-fopenmp", "-rdynamic"), v.link_flags
-    assert sorted(d.name for d in v.deps) == ["Cocoa", "plugins", "python3", "z"], \
+    assert sorted(d.name for d in v.deps) == ["Cocoa", "plugins", "python3.12", "z"], \
         v.deps
+
+
+def test_library_file_is_named_as_dash_l_names_it():
+    # A library FILE and `-l<name>` must give one dep name, on both sides, or a
+    # library linked by path on one side and by -l on the other is a false
+    # missing_dep; and a name that carries a version (python3.12, glib-2.0)
+    # must not be cut at its first dot, or 3.11 and 3.12 compare equal.
+    import extract_cmake as ec
+    from canonicalize import library_name
+    from reconstruct import _archive_identity, _lib_identity
+    cases = [
+        ("libpython3.12.so", "python3.12"),
+        ("libpython3.12.so.1.0", "python3.12"),
+        ("libpython3.11.so", "python3.11"),
+        ("libpython3.12.a", "python3.12"),
+        ("libglib-2.0.so", "glib-2.0"),
+        ("libglib-2.0.so.0.8000.0", "glib-2.0"),
+        ("libsigc-3.0.a", "sigc-3.0"),
+        ("libfmt.so.12.2.0", "fmt"),
+        ("libcatch2_main.a", "catch2_main"),
+        ("libz.so", "z"),
+        ("libfoo.dll.a", "foo"),
+        ("foo.lib", "foo"),
+        # macOS: the version sits before the extension, so the first dot rules
+        ("libfmt.12.dylib", "fmt"),
+        ("libz.dylib", "z"),
+    ]
+    for name, want in cases:
+        assert library_name("/usr/lib/" + name) == want, (name, library_name(name))
+        assert _lib_identity("external/dep+/" + name) == want, name
+        if name.startswith("lib"):
+            assert ec._library_identity("/usr/lib/" + name) == want, name
+    for name, want in cases:
+        if name.endswith((".a", ".lib")):
+            assert _archive_identity("bazel-out/k8-opt/bin/" + name) == want, name
+    # the same name -l gives
+    assert ec._library_identity("-lpython3.12") == "python3.12"
+    assert ec._library_identity("-lglib-2.0") == "glib-2.0"
+    # not libraries
+    assert library_name("main.o") is None and library_name("-lz") is None
+    assert _lib_identity("bazel-out/k8-opt/bin/_objs/app/main.o") is None
 
 
 def test_bazel_solib_rpaths_are_toolchain_noise():

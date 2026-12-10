@@ -36,7 +36,8 @@ import os
 from dataclasses import dataclass, field
 from typing import List, Optional, Tuple
 
-from canonicalize import canonicalize_flags, canonicalize_link_flags
+from canonicalize import (canonicalize_flags, canonicalize_link_flags,
+                          library_name)
 from model import (Action, BuildSystem, CanonicalModel, Dependency, Target,
                    TargetKind, TranslationUnit)
 
@@ -154,15 +155,18 @@ _LINK_INPUT_LIB_EXTS = (".a", ".lo", ".lib", ".so", ".dylib")
 
 def _lib_identity(arg) -> Optional[str]:
     """Abstract dep name for an archive/shared-lib FILE link input:
-    'libcatch2_main.a' -> 'catch2_main', 'libfmt.so.12' -> 'fmt'. None if `arg`
-    is a flag/object/output, not a library file. Handles versioned solibs
-    (libfmt.so.12.2.0) by taking the stem before the first dot."""
+    'libcatch2_main.a' -> 'catch2_main', 'libfmt.so.12' -> 'fmt',
+    'libpython3.12.so' -> 'python3.12'. None if `arg` is a flag/object/output,
+    not a library file. The naming rule is canonicalize.library_name."""
     if arg.startswith("-"):
         return None
     base = os.path.basename(arg)
     is_lib = base.endswith(_LINK_INPUT_LIB_EXTS) or ".so." in base
     if not is_lib:
         return None
+    name = library_name(base)
+    if name is not None:
+        return name
     stem = base.split(".")[0]
     if stem.startswith("lib"):
         stem = stem[3:]
@@ -176,10 +180,7 @@ def _archive_identity(arg) -> Optional[str]:
     inputs come through _lib_identity on the link action's declared inputs.)"""
     if arg.startswith("-") or not arg.endswith(_ARCHIVE_EXTS):
         return None
-    stem = os.path.basename(arg).split(".")[0]
-    if stem.startswith("lib"):
-        stem = stem[3:]
-    return stem or None
+    return library_name(arg)
 
 
 def _is_external_path(arg) -> bool:
