@@ -268,10 +268,8 @@ can be resumed. Where no workaround is plausible, migrate it.
 **NOT yet supported — warn the user if the project has these:**
 - Build-time generation with **no clear Bazel mapping**: a sub-build the
   reference model does not show (autotools, a vendored fork's own build) whose
-  outputs the binaries link. Other codegen and configure-time generated files
-  are yours to migrate: see
-  [Create initial BUILD.bazel files](#create-build-files) and the reference
-  guide.
+  outputs the binaries link. Other generated code is yours to migrate: see
+  [Create initial BUILD.bazel files](#create-build-files).
 - Per-test-binary identity alignment, and include search **order** (presence
   only) — both have planned follow-ups
 - Packaging / install rules
