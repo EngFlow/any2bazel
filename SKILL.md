@@ -295,11 +295,12 @@ here, why some were hand-written instead, and why a version must be resolved
 rather than recalled). Put `common --check_direct_dependencies=error` in the
 generated `.bazelrc` so a declared version that MVS overrides fails the build
 instead of being a warning nobody reads. A dependency the host lacks can be
-vendored (a pinned module or `http_archive`, or `rules_foreign_cc` for a
-non-Bazel build); a TU left uncompiled for a missing dependency is a gap in the
-migration, not a property of the machine. Don't install it into the host
-instead (`make install`, `/usr/local`, `/opt`): the build then passes only on
-the machine you prepared, and a clean checkout on a fresh one fails.
+vendored (a pinned module, in the local registry below when the BCR lacks it,
+with `rules_foreign_cc` for a non-Bazel build); a TU left uncompiled for a
+missing dependency is a gap in the migration, not a property of the machine.
+Don't install it into the host instead (`make install`, `/usr/local`, `/opt`):
+the build then passes only on the machine you prepared, and a clean checkout
+on a fresh one fails.
 
 Third-party dependencies that are not in the Bazel Central Registry (BCR) must
 be added to a **local BCR registry** inside the repository (e.g. `registry/`
@@ -475,8 +476,9 @@ If you edited `BUILD.bazel`/`MODULE.bazel`/`.bzl`, re-run from
 [Extract the Bazel action graph](#extract-bazel-graph) (re-extract the Bazel
 side); if you only edited `any2bazel.json`, re-run from
 [Diff against reference build](#diff). Repeat until `converged: true`; then,
-once, run `bazel build //...` from a fresh output base: it must succeed, and so
-must `bazel test` over the tests you declared. Then check
+once, make the checks `converged` cannot see (generated files, shared
+libraries, the clean build and the tests): they are listed where convergence
+is defined, in the [overview](#migration-strategy-overview). Then check
 `git status --short --ignored` for files you wrote that the project's
 `.gitignore` hides (a `/build*` rule also matches `build_defs/`): a file git
 ignores is not in the migration anyone commits. Rename it, or add a `!`
