@@ -172,6 +172,9 @@ Fields:
   ([Diff tests](#diff-tests)). Recorded for reviewers; not read by the diff.
 - **`set_aside`** — project agent directives you set aside, and why (see
   [Confirm scope](#confirm-scope)).
+- **`scope_findings`** — scope findings and what you did about each, when no
+  one could answer: what you migrated, and each workaround with what it leaves
+  to do (see [Confirm scope](#confirm-scope)).
 - **`include_tests`** (default `false`) — opt in to also diffing **test**
   targets. OFF by default because it requires BOTH models to be extracted with
   tests enabled and the **same** test scope (symmetric configure + aquery);
@@ -254,7 +257,13 @@ reference build.
 #### Confirm scope {#confirm-scope}
 
 Inspect the reference build for anything unsupported. Surface them and confirm
-with the user before proceeding.
+with the user before proceeding. If no one can answer (non-interactive), do not
+stop: record each finding and what you did about it under `scope_findings` in
+`any2bazel.json`, and proceed. Where the build needs an item on the list
+below, migrate it if you can. If you defer it, use a workaround that still
+builds from the repository (the generated output checked in, say, with the
+command that made it), and record the workaround and what remains, so the work
+can be resumed. Where no workaround is plausible, migrate it.
 
 **NOT yet supported — warn the user if the project has these:**
 - Build-time custom commands / generated code
