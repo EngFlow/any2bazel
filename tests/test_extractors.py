@@ -442,6 +442,51 @@ def test_xlinker_pairs_fold_to_wl_on_both_sides():
         == ("-Wl,-export-dynamic",)
 
 
+def test_bazel_refuses_arguments_hidden_in_a_param_file():
+    # Under compiler_param_file, aquery reports a compile as the compiler and
+    # one `@….params` entry; the file exists only after a build. A model made
+    # from that has no flags, and would compare as if the TU had none.
+    def aquery(compile_args, link_args):
+        return {
+            "artifacts": [{"id": 1, "pathFragmentId": 10}],
+            "pathFragments": [{"id": 10, "label": "app", "parentId": 11},
+                              {"id": 11, "label": "bazel-out"}],
+            "targets": [{"id": 100, "label": "//:app"}],
+            "actions": [
+                {"mnemonic": "CppCompile", "targetId": 100, "outputIds": [],
+                 "arguments": compile_args},
+                {"mnemonic": "CppLink", "targetId": 100, "outputIds": [1],
+                 "arguments": link_args},
+            ],
+        }
+
+    full_compile = ["gcc", "-c", "main.cc", "-o", "main.o", "-DFOO=1"]
+    full_link = ["gcc", "-o", "bazel-out/app", "bazel-out/_objs/app/main.o",
+                 "-Wl,-rpath,@loader_path/../lib", "-pthread"]
+    cases = [
+        (full_compile, full_link, None),
+        (["gcc", "@bazel-out/k8-fastbuild/bin/_objs/app/main.pic.o.params"],
+         full_link, "CppCompile"),
+        (full_compile, ["gcc", "@bazel-out/k8-fastbuild/bin/app-2.params"],
+         "CppLink bazel-out/app"),
+    ]
+    for compile_args, link_args, want in cases:
+        with tempfile.TemporaryDirectory() as root:
+            aq_path = os.path.join(root, "aquery.json")
+            with open(aq_path, "w") as f:
+                json.dump(aquery(compile_args, link_args), f)
+            try:
+                extract_bazel.extract(aq_path, REPO)
+                raised = None
+            except extract_bazel.HiddenArguments as e:
+                raised = str(e)
+            if want is None:
+                assert raised is None, raised
+            else:
+                assert raised and want in raised and ".params" in raised, raised
+                assert "--features=-compiler_param_file" in raised
+
+
 def test_bazel_external_archive_is_external_dep():
     # An archive linked by PATH from external/ (a bzlmod module, e.g. catch2)
     # must be captured as an EXTERNAL dep -- previously dropped (only -l deps
