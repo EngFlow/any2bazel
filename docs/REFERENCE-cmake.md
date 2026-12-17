@@ -33,7 +33,7 @@ mkdir -p <build>/.cmake/api/v1/query
 touch     <build>/.cmake/api/v1/query/codemodel-v2
 cmake -S <src> -B <build> -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
     --trace-expand --trace-format=json-v1 2> <build>/trace.jsonl   # + project flags
-python3 "$SKILL_DIR/scripts/extract_cmake.py" <build> <repo_root> model.cmake.json <build>/trace.jsonl
+python3 "$SKILL_DIR/scripts/extract_cmake.py" <build> <repo_root> .any2bazel/model.cmake.json <build>/trace.jsonl
 ```
 > Configure-time generated compile inputs (e.g. CMake's `configure_file` output
 > `zconf.h`) are recorded but **not yet diffed** — the Bazel-side extraction and

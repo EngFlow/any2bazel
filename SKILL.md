@@ -204,8 +204,10 @@ the reference build or bazel.
 > `python3 "$SKILL_DIR/scripts/extract_bazel.py" …` where `$SKILL_DIR` is this
 > skill's install location (e.g. `~/.claude/skills/any2bazel`). The artifacts
 > you *produce* — `model.*.json`, `aquery.json`, `diff.json`, the generated
-> `BUILD.bazel`/`MODULE.bazel`, and `any2bazel.json` — live in or beside the
-> target repo.
+> `BUILD.bazel`/`MODULE.bazel`, and `any2bazel.json` — live in the target repo:
+> put the parity artifacts in `.any2bazel/` at its root (`mkdir -p .any2bazel`),
+> gitignored with a comment naming the command that regenerates them, not
+> loose at the root and not in a temp directory.
 >
 > **Working directory:** run the reference build and `bazel` from the **target
 > repo root** (the Bazel workspace). Only the `$SKILL_DIR/scripts/*.py` helpers
@@ -261,7 +263,7 @@ look for.
 Run the reference build's extraction exactly as its reference guide describes.
 Every extractor produces the same canonical model:
 ```bash
-python3 scripts/extract_<frontend>.py <…> <repo_root> model.<frontend>.json
+python3 scripts/extract_<frontend>.py <…> <repo_root> .any2bazel/model.<frontend>.json
 ```
 Note the platform and options the reference build was configured with; the
 Bazel side must mirror them.
@@ -319,8 +321,8 @@ Check the scope before reporting:
 
 ```bash
 # unfiltered, unlike the differ's aquery
-bazel aquery '//...' --output=jsonproto --noinclude_commandline > aquery.all.json
-python3 scripts/stamp_scope.py aquery.all.json
+bazel aquery '//...' --output=jsonproto --noinclude_commandline > .any2bazel/aquery.all.json
+python3 scripts/stamp_scope.py .any2bazel/aquery.all.json
 ```
 
 It lists the stamped actions, the actions that will rerun with them, and the
@@ -365,8 +367,8 @@ python3 -c 'import json,os,sys; os.execvp("bazel", ["bazel", "canonicalize-flags
 bazel aquery 'mnemonic("CppCompile|ObjcCompile|CppLink|CppArchive", //...)' \
     --features=-compiler_param_file --features=-linker_param_file \
     [--config=<name>] [--copt=... --cxxopt=...] \
-    --output=jsonproto > aquery.json
-python3 scripts/extract_bazel.py aquery.json <repo_root> model.bazel.json
+    --output=jsonproto > .any2bazel/aquery.json
+python3 scripts/extract_bazel.py .any2bazel/aquery.json <repo_root> .any2bazel/model.bazel.json
 ```
 The mnemonics above cover C/C++. If the reference guide specifies a different
 mnemonic set, use that instead.
@@ -379,8 +381,8 @@ BUILD-file bug.
 #### Diff against reference build {#diff}
 
 ```bash
-python3 scripts/diff.py model.<frontend>.json model.bazel.json \
-    <repo_root>/any2bazel.json > diff.json   # 3rd arg optional
+python3 scripts/diff.py .any2bazel/model.<frontend>.json .any2bazel/model.bazel.json \
+    <repo_root>/any2bazel.json > .any2bazel/diff.json   # 3rd arg optional
 ```
 `diff.json` has `converged` (⇔ zero `error` discrepancies), a `discrepancies`
 worklist (each with `kind`, `severity`, `target`, `tu`, `cmake_only`,
@@ -417,9 +419,9 @@ contents** in the overview says.
 #### Triage findings {#triage}
 
 ```bash
-python3 scripts/triage.py diff.json                 # grouped summary
-python3 scripts/triage.py diff.json --kind flags_diff   # drill into one kind
-python3 scripts/triage.py diff.json --json          # full histograms
+python3 scripts/triage.py .any2bazel/diff.json                 # grouped summary
+python3 scripts/triage.py .any2bazel/diff.json --kind flags_diff   # drill into one kind
+python3 scripts/triage.py .any2bazel/diff.json --json          # full histograms
 ```
 A raw `diff.json` can have hundreds of per-TU entries that collapse to a few
 **systematic** causes. `triage.py` groups them by `kind` and shows, per kind, a
