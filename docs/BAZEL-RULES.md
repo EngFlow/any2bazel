@@ -6,51 +6,12 @@ versions, and the decisions behind reaching for a ruleset or writing rules by
 hand. Nothing here is a recommendation in the abstract: read the "how far it was
 exercised" column, because that is the whole content.
 
-This file will degrade. Version ranges age, rulesets change hands, and the
-entries below are dated by construction. Prefer re-checking over trusting it —
-and see [Versions are resolved, not remembered](#versions-are-resolved-not-remembered),
-which is the one rule here that does not age.
+> [!WARNING]
+> Do not use Bazel or module versions in this file; they're outdated. See
+> [the `MODULE.bazel` section of BAZEL-PROJECT-SETUP.md](BAZEL-PROJECT-SETUP.md#modulebazel)
+> for instructions on getting up-to-date Bazel dependency versions.
 
 Last checked: the ranges below reflect the migrations as of this file's commit.
-
-## Versions are resolved, not remembered
-
-Two failure modes, both observed:
-
-**An agent writes the version that was current when it was trained.** This
-repo's Dolphin migration declared `rules_cc 0.0.17` and `platforms 0.0.10`. At
-the time of writing, `rules_cc` was at 0.2.22 — 49 releases later. Nothing
-failed, so nothing surfaced it. Resolve the version at migration time from the
-registry (`https://bcr.bazel.build/modules/<name>/metadata.json` lists every
-published version) or from the ruleset's tags, and never from recall.
-
-**The version you declare is not the version you get.** MVS treats it as a
-*floor*, and the binding floor is usually `bazel_tools` — built into Bazel
-itself, so `.bazelversion` is part of the dependency specification. Same
-one-line `MODULE.bazel` declaring `rules_cc 0.0.16`, three Bazel versions:
-
-| Bazel | resolved `rules_cc` |
-|---|---|
-| 7.5.0 | 0.0.16 |
-| 8.4.2 | **0.1.1** |
-| 9.2.0 | **0.2.17** |
-
-On 9.2.0 anything below 0.2.17 is inert. So record what resolved, alongside the
-Bazel version (`bazel mod graph`; add `--include_builtin` to see `bazel_tools`),
-and put `common --check_direct_dependencies=error` in `.bazelrc` so a stale
-declared version fails the build instead of warning. Dolphin's `MODULE.bazel`
-fails that check today. This bites version *upgrades* hardest: bumping Bazel
-moves rulesets with no change to `MODULE.bazel`.
-
-The same command shows the transitive cost. Dolphin declares **two** modules and
-resolves **27**, including `rules_kotlin`, `rules_android`, `rules_swift` and
-`rules_jvm_external` — in a C++ emulator, arriving via
-`rules_cc → protobuf → …`. Worth knowing before it is a surprise.
-
-Newest is not automatically right, either. The three Google C++ projects whose
-existing Bazel builds we diffed against were all *behind* the latest `rules_cc`
-when checked (0.2.14, 0.2.18, 0.2.19 vs. 0.2.22 published). What comparable
-projects actually ship is usually a better signal than what the registry offers.
 
 ## Exercised by these migrations
 
@@ -186,17 +147,15 @@ prebuilt artifact you never claimed parity on is a different thing — VSCode's
 `nodegyp_module` shells out to `node-gyp rebuild` for native `.node` modules, and
 nothing is lost, because those binaries were never part of the parity claim.
 
-## Checklist for the Bazel side of a migration
+## Checklist for choosing rulesets
 
-1. Resolve every version at migration time; do not write one from memory.
-2. Prefer what comparable projects ship over what the registry says is newest.
-3. Search beyond the BCR, and expect several rulesets per domain.
-4. For each candidate ruleset, ask whether it shares the reference build's premise
+The version checklist is in
+[BAZEL-PROJECT-SETUP.md](BAZEL-PROJECT-SETUP.md#checklist).
+
+1. Search beyond the BCR, and expect several rulesets per domain.
+1. For each candidate ruleset, ask whether it shares the reference build's premise
    about where configuration lives, and whether it resolves dependencies the same
    way (host vs. pinned download).
-5. Decide what equivalence you need — byte-identical or content-equivalent —
+1. Decide what equivalence you need — byte-identical or content-equivalent —
    before choosing. Ecosystem rules target the latter.
-6. Weigh the transitive graph (`bazel mod graph`), not just the direct dep.
-7. Keep `rules_foreign_cc` away from the code under migration.
-8. When the migration converges, run `bazel mod graph` and record the **resolved**
-   versions. That is the only version list worth keeping.
+1. Don't use `rules_foreign_cc` for the code under migration.
