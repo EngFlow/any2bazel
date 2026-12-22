@@ -326,19 +326,13 @@ So a define or include directory the reference keeps private to one target
 private include directory in `copts` as `-I<path from the workspace root>`.
 Library grouping need not match the reference (TU-set
 comparison is grouping-agnostic), but keep **executable** names aligned or add
-a `target_map` entry. Write `MODULE.bazel` as needed — before picking rulesets or pinning
-versions, read
-[docs/BAZEL-RULES.md](docs/BAZEL-RULES.md) (which rulesets have been exercised
-here, why some were hand-written instead, and why a version must be resolved
-rather than recalled). Put `common --check_direct_dependencies=error` in the
-generated `.bazelrc` so a declared version that MVS overrides fails the build
-instead of being a warning nobody reads. A dependency the host lacks can be
-vendored (a pinned module, in the local registry below when the BCR lacks it,
-with `rules_foreign_cc` for a non-Bazel build); a TU left uncompiled for a
+a `target_map` entry.
+
+If the repository has no Bazel files covering the target build, follow
+[docs/BAZEL-PROJECT-SETUP.md](docs/BAZEL-PROJECT-SETUP.md) to correctly set up
+a Bazel project. For guidance around managing a Bazel project, read
+[docs/BAZEL-RULES.md](docs/BAZEL-RULES.md). A TU left uncompiled for a
 missing dependency is a gap in the migration, not a property of the machine.
-Don't install it into the host instead (`make install`, `/usr/local`, `/opt`):
-the build then passes only on the machine you prepared, and a clean checkout
-on a fresh one fails.
 
 Third-party dependencies that are not in the Bazel Central Registry (BCR) must
 be added to a **local BCR registry** inside the repository (e.g. `registry/`
